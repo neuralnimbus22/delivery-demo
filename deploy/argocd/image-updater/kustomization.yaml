@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Argo CD Image Updater: the helper that watches the registry.
+# When the "dev" or "prod" tag points at a different image, it tells Argo CD,
+# and Argo CD rolls that image out.
+#
+# Nobody installs it by hand. Argo CD installs it from this folder.
+# See the "image-updater" application in ../applications.yaml.
+
+# It has to live in the same namespace as Argo CD.
+namespace: argocd
+
+resources:
+  # The official install file, pinned to one release.
+  - https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/v1.5.1/config/install.yaml
+  # Which image tag each environment follows.
+  - shop.yaml
+
+patches:
+  # Look at the registry every 10 seconds.
+  # The default is every 2 minutes, which is a long wait in a live demo.
+  # The install file passes this value to the controller as IMAGE_UPDATER_INTERVAL.
+  - target:
+      kind: ConfigMap
+      name: argocd-image-updater-config
+    patch: |-
+      - op: add
+        path: /data
+        value:
+          interval: 10s

@@ -1,0 +1,132 @@
+/* Light mode and large type: this page is read from the back of a room,
+   and everything that matters fits on one laptop screen without scrolling. */
+
+:root {
+  --ink: #14213d;
+  --body: #3f4a5e;
+  --muted: #6b7486;
+  --line: #d5dbe5;
+  --paper: #ffffff;
+  --prod: #1e7a46;
+  --dev: #e6007a;
+  --other: #3f4a5e;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--body);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* The environment banner: the first thing anyone should read. */
+.banner {
+  padding: 14px 32px;
+  color: #ffffff;
+  font-size: clamp(40px, 5.5vw, 80px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
+}
+.env-prod { background: var(--prod); }
+.env-dev { background: var(--dev); }
+.env-other { background: var(--other); }
+
+/* What is running here. */
+.facts {
+  border-bottom: 2px solid var(--line);
+  padding: 16px 40px;
+}
+.facts dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 auto;
+  max-width: 1280px;
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.facts dd {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 700;
+  margin: 2px 0 0;
+}
+.facts .wide { flex: 1 1 280px; }
+
+/* The shop: the menu on the left, ordering on the right. */
+.shop {
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 24px 40px 16px;
+}
+.shop h1 {
+  color: var(--ink);
+  font-size: 52px;
+  line-height: 1.1;
+  margin: 0;
+}
+.tagline {
+  font-size: 24px;
+  margin: 4px 0 20px;
+}
+.shop-body {
+  align-items: start;
+  display: grid;
+  gap: 24px 64px;
+  grid-template-columns: 1fr 1fr;
+}
+.menu {
+  font-size: 28px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.menu li {
+  border-bottom: 2px dotted var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.actions button {
+  background: var(--ink);
+  border: 0;
+  border-radius: 14px;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 30px;
+  font-weight: 700;
+  padding: 20px 48px;
+}
+.actions button:hover { background: #22345c; }
+.confirmation {
+  color: var(--prod);
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0;
+}
+
+footer {
+  color: var(--muted);
+  font-size: 15px;
+  padding: 0 40px 16px;
+  text-align: center;
+}
+
+/* Narrow windows: stack the two columns. */
+@media (max-width: 860px) {
+  .shop-body { grid-template-columns: 1fr; }
+}

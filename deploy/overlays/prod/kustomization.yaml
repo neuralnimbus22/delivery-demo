@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The prod environment.
+# It is the same Deployment and Service as dev (see ../../base).
+# Only four things differ: the namespace, the image tag it follows,
+# the ENVIRONMENT value the page reads to draw its banner,
+# and the port a browser outside the cluster uses to reach it.
+
+namespace: shop-prod
+
+resources:
+  - ../../base
+
+# Prod follows the moving "prod" tag.
+# Merging a pull request points that tag at the image that passed the gate.
+# Nothing is built again.
+images:
+  - name: ghcr.io/neuralnimbus22/delivery-demo
+    newTag: prod
+
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: shop
+      spec:
+        template:
+          spec:
+            containers:
+              - name: shop
+                env:
+                  - name: ENVIRONMENT
+                    value: prod
+  # Open prod to a browser outside the cluster: http://<any node of the cluster>:30080
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: shop
+      spec:
+        type: NodePort
+        ports:
+          - name: http
+            port: 80
+            nodePort: 30080

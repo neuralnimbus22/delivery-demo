@@ -1,0 +1,142 @@
+name: Baseline
+
+# Puts both environments back to the starting point of the demo.
+#
+# The starting point is the commit that the branch "demo-baseline" points at.
+# Nobody works on that branch. It only marks where the demo begins.
+#   1. If that commit has no image yet, build one.
+#   2. Point the "prod" tag and the "dev" tag at that image.
+#
+# Runs when the demo-baseline branch is pushed, and when started by hand.
+# Starting it by hand is how the demo is reset between sessions.
+
+on:
+  push:
+    branches: [demo-baseline]
+  workflow_dispatch:
+
+concurrency:
+  group: baseline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    name: baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check that the starting point is marked
+        run: |
+          if ! git ls-remote --exit-code --heads "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/demo-baseline >/dev/null; then
+            echo "::error::There is no demo-baseline branch yet. Point it at the commit the demo should start from: git push origin main:demo-baseline"
+            exit 1
+          fi
+
+      - name: Check out the starting point
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/demo-baseline
+
+      - name: Name the image
+        id: facts
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse HEAD)
+          {
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+            echo "tag=base-${sha::7}"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up the image builder
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Look for an image of the starting point
+        id: existing
+        env:
+          IMAGE: ${{ steps.facts.outputs.image }}
+          TAG: ${{ steps.facts.outputs.tag }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
+            echo "Found $IMAGE:$TAG. Nothing to build."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No image for this commit yet. Building one."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write the build facts
+        if: steps.existing.outputs.found == 'false'
+        env:
+          SHA: ${{ steps.facts.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # The page shows these facts under its banner. See app/server.js.
+          jq -n \
+            --arg commit "$SHA" \
+            --arg message "$(git log -1 --pretty=%s)" \
+            --arg author "$(git log -1 --pretty=%an)" \
+            --arg pr "" \
+            --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{commit: $commit, message: $message, author: $author, pr: $pr, builtAt: $builtAt}' \
+            > app/build-info.json
+          cat app/build-info.json
+
+      - name: Build the image of the starting point
+        if: steps.existing.outputs.found == 'false'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.facts.outputs.image }}:${{ steps.facts.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.facts.outputs.sha }}
+
+      - name: Point prod and dev at the starting point
+        env:
+          IMAGE: ${{ steps.facts.outputs.image }}
+          TAG: ${{ steps.facts.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          # The fingerprint (digest) of an image. Same fingerprint means same image.
+          fingerprint() {
+            docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r '.digest'
+          }
+
+          docker buildx imagetools create \
+            --tag "$IMAGE:prod" \
+            --tag "$IMAGE:dev" \
+            "$IMAGE:$TAG"
+
+          base_fp=$(fingerprint "$IMAGE:$TAG")
+          prod_fp=$(fingerprint "$IMAGE:prod")
+          dev_fp=$(fingerprint "$IMAGE:dev")
+          if [ "$base_fp" != "$prod_fp" ] || [ "$base_fp" != "$dev_fp" ]; then
+            echo "::error::The prod and dev tags do not point at the starting image. Start $base_fp, prod $prod_fp, dev $dev_fp."
+            exit 1
+          fi
+
+          {
+            echo "### Back at the starting point"
+            echo ""
+            echo "- Image: \`$IMAGE:$TAG\`"
+            echo "- Fingerprint: \`$base_fp\`"
+            echo "- The \`prod\` and \`dev\` tags both point at it. Both environments follow within a few seconds."
+          } >> "$GITHUB_STEP_SUMMARY"

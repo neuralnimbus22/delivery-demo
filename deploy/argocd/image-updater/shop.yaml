@@ -1,0 +1,29 @@
+# Tells Argo CD Image Updater which image tag each environment follows.
+#
+# "digest" means: watch ONE moving tag and redeploy whenever it points at a
+# different image. Dev follows the "dev" tag, prod follows the "prod" tag.
+# Promoting, and resetting the demo, are both just "move the tag".
+#
+# This object must live in the same namespace as the Argo CD applications.
+# The names under namePattern are the application names in ../applications.yaml.
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: shop
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: delivery-demo
+spec:
+  applicationRefs:
+    - namePattern: "shop-dev"
+      images:
+        - alias: "shop"
+          imageName: "ghcr.io/neuralnimbus22/delivery-demo:dev"
+          commonUpdateSettings:
+            updateStrategy: "digest"
+    - namePattern: "shop-prod"
+      images:
+        - alias: "shop"
+          imageName: "ghcr.io/neuralnimbus22/delivery-demo:prod"
+          commonUpdateSettings:
+            updateStrategy: "digest"

@@ -1,0 +1,13 @@
+{
+  "name": "corner-coffee-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser test for the Corner Coffee shop. Testkube runs it against the dev environment.",
+  "scripts": {
+    "test": "playwright test",
+    "wait": "node wait-for-version.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

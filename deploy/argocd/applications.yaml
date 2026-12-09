@@ -1,0 +1,78 @@
+# The three Argo CD applications.
+# Each one tells Argo CD "keep this folder of the repo running in this namespace".
+#
+#   shop-dev        the dev environment
+#   shop-prod       the prod environment
+#   image-updater   the helper that watches the registry for new images
+#
+# This file is the only thing applied to the cluster by hand, once:
+#   kubectl apply -f deploy/argocd/applications.yaml
+# Argo CD reads everything else from this repository.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop-dev
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: delivery-demo
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/neuralnimbus22/delivery-demo.git
+    targetRevision: main
+    path: deploy/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shop-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop-prod
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: delivery-demo
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/neuralnimbus22/delivery-demo.git
+    targetRevision: main
+    path: deploy/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shop-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+# The helper that watches the registry. Argo CD installs it too.
+# What it installs, and which image tags it follows: see image-updater/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: image-updater
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: delivery-demo
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/neuralnimbus22/delivery-demo.git
+    targetRevision: main
+    path: deploy/argocd/image-updater
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

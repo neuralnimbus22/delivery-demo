@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{bannerText}} · Corner Coffee</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-commit="{{commit}}" data-environment="{{environment}}">
+  <header class="banner {{bannerClass}}" data-testid="env-banner">{{bannerText}}</header>
+
+  <section class="facts" data-testid="build-facts" aria-label="What is running here">
+    <dl>
+      <div><dt>Version</dt><dd data-testid="fact-version">{{version}}</dd></div>
+      {{pullRequestRow}}
+      <div><dt>Commit</dt><dd data-testid="fact-commit">{{shortCommit}}</dd></div>
+      <div class="wide"><dt>Change</dt><dd data-testid="fact-message">{{message}}</dd></div>
+      <div><dt>Author</dt><dd data-testid="fact-author">{{author}}</dd></div>
+      <div><dt>Built</dt><dd><time id="built-at" datetime="{{builtAt}}">{{builtAt}}</time></dd></div>
+    </dl>
+  </section>
+
+  <main class="shop">
+    <div class="shop-head">
+      <h1>Corner Coffee</h1>
+      <p class="tagline">Order ahead. Pick up at the counter.</p>
+    </div>
+
+    <div class="shop-body">
+      <ul class="menu" data-testid="menu">
+        <li><span>Espresso</span><span>$3.00</span></li>
+        <li><span>Flat white</span><span>$4.50</span></li>
+        <li><span>Filter coffee</span><span>$3.50</span></li>
+        <li><span>Hot chocolate</span><span>$4.00</span></li>
+      </ul>
+
+      <div class="order">
+        <div class="actions">
+          <button id="order-now" type="button" data-testid="order-now">Order now</button>
+        </div>
+        <p id="order-confirmation" class="confirmation" data-testid="order-confirmation" role="status" hidden>Thanks. Your order is in.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer><span id="live-status">Watching for a new version</span></footer>
+  <script src="/app.js"></script>
+</body>
+</html>

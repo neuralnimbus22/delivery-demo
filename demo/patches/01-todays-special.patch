@@ -1,0 +1,62 @@
+diff --git a/app/VERSION b/app/VERSION
+index 3eefcb9..9084fa2 100644
+--- a/app/VERSION
++++ b/app/VERSION
+@@ -1 +1 @@
+-1.0.0
++1.1.0
+diff --git a/app/public/index.html b/app/public/index.html
+index a2ff7bf..50d727d 100644
+--- a/app/public/index.html
++++ b/app/public/index.html
+@@ -36,7 +36,12 @@
+       </ul>
+ 
+       <div class="order">
+-        <div class="actions">
++        <section class="special" data-testid="todays-special">
++          <p class="special-label">Today's special</p>
++          <p class="special-name">Maple oat latte</p>
++          <p class="special-price">$5.00</p>
++        </section>
++        <div class="actions" hidden>
+           <button id="order-now" type="button" data-testid="order-now">Order now</button>
+         </div>
+         <p id="order-confirmation" class="confirmation" data-testid="order-confirmation" role="status" hidden>Thanks. Your order is in.</p>
+diff --git a/app/public/style.css b/app/public/style.css
+index ead09b1..f398d3e 100644
+--- a/app/public/style.css
++++ b/app/public/style.css
+@@ -119,6 +119,32 @@ body {
+   margin: 0;
+ }
+ 
++/* Today's special: a card above the Order button. */
++.special {
++  background: #fff7e6;
++  border: 2px solid #f0b429;
++  border-radius: 14px;
++  padding: 18px 24px;
++}
++.special-label {
++  color: #8a5a00;
++  font-size: 18px;
++  font-weight: 700;
++  letter-spacing: 0.08em;
++  margin: 0 0 4px;
++  text-transform: uppercase;
++}
++.special-name {
++  color: var(--ink);
++  font-size: 32px;
++  font-weight: 800;
++  margin: 0;
++}
++.special-price {
++  font-size: 26px;
++  margin: 2px 0 0;
++}
++
+ footer {
+   color: var(--muted);
+   font-size: 15px;

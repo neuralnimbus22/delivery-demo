@@ -1,0 +1,13 @@
+diff --git a/app/public/index.html b/app/public/index.html
+index 50d727d..e87ee4c 100644
+--- a/app/public/index.html
++++ b/app/public/index.html
+@@ -41,7 +41,7 @@
+           <p class="special-name">Maple oat latte</p>
+           <p class="special-price">$5.00</p>
+         </section>
+-        <div class="actions" hidden>
++        <div class="actions">
+           <button id="order-now" type="button" data-testid="order-now">Order now</button>
+         </div>
+         <p id="order-confirmation" class="confirmation" data-testid="order-confirmation" role="status" hidden>Thanks. Your order is in.</p>

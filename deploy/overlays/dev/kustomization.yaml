@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The dev environment.
+# It is the same Deployment and Service as prod (see ../../base).
+# Only four things differ: the namespace, the image tag it follows,
+# the ENVIRONMENT value the page reads to draw its banner,
+# and the port a browser outside the cluster uses to reach it.
+
+namespace: shop-dev
+
+resources:
+  - ../../base
+
+# Dev follows the moving "dev" tag.
+# Every pull request build points that tag at its new image.
+images:
+  - name: ghcr.io/neuralnimbus22/delivery-demo
+    newTag: dev
+
+patches:
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: shop
+      spec:
+        template:
+          spec:
+            containers:
+              - name: shop
+                env:
+                  - name: ENVIRONMENT
+                    value: dev
+  # Open dev to a browser outside the cluster: http://<any node of the cluster>:30081
+  # Inside the cluster nothing changes. The test still calls the Service on port 80.
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: shop
+      spec:
+        type: NodePort
+        ports:
+          - name: http
+            port: 80
+            nodePort: 30081

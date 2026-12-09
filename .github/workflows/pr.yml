@@ -1,0 +1,188 @@
+name: Pull request
+
+# Runs when someone opens a pull request, or pushes a new commit to one.
+#
+#   build          Packages the change as a container image.
+#                  Then points the "dev" tag at that image, so dev picks it up.
+#   testkube-gate  Asks Testkube to test dev in a real browser.
+#                  The pull request cannot be merged until this passes.
+#
+# Nothing here touches prod. That happens on merge: see promote.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+# A newer commit on the same pull request replaces the run of the older one.
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    # Only for branches of this repository. A fork is not allowed to publish images here.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the newest commit of the pull request
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Name the image and write the build facts
+        id: facts
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="pr-${PR_NUMBER}-${HEAD_SHA::7}"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          # The page shows these facts under its banner. See app/server.js.
+          jq -n \
+            --arg commit "$HEAD_SHA" \
+            --arg message "$(git log -1 --pretty=%s)" \
+            --arg author "$(git log -1 --pretty=%an)" \
+            --arg pr "$PR_NUMBER" \
+            --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{commit: $commit, message: $message, author: $author, pr: $pr, builtAt: $builtAt}' \
+            > app/build-info.json
+          cat app/build-info.json
+
+      - name: Set up the image builder
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to the container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # One build, two tags on the same image:
+      #   pr-<number>-<commit>  never moves, so this exact build can be found again
+      #   dev                   moves, and dev follows it
+      - name: Build the image and point the dev tag at it
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.facts.outputs.image }}:${{ steps.facts.outputs.tag }}
+            ${{ steps.facts.outputs.image }}:dev
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.event.pull_request.head.sha }}
+
+      - name: Say what was built
+        env:
+          IMAGE: ${{ steps.facts.outputs.image }}
+          TAG: ${{ steps.facts.outputs.tag }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          {
+            echo "### Built and sent to dev"
+            echo ""
+            echo "- Image: \`$IMAGE:$TAG\`"
+            echo "- Fingerprint: \`$DIGEST\`"
+            echo "- The \`dev\` tag now points at this image. Dev picks it up within a few seconds."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  testkube-gate:
+    # Branch protection on main requires the check with exactly this name.
+    name: testkube-gate
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      WORKFLOW: shop-e2e
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      TESTKUBE_ORG: ${{ vars.TESTKUBE_ORG }}
+      TESTKUBE_ENV: ${{ vars.TESTKUBE_ENV }}
+      DEMO_RUNNER: ${{ vars.DEMO_RUNNER }}
+    steps:
+      - name: Check the gate is set up
+        env:
+          TESTKUBE_API_TOKEN: ${{ secrets.TESTKUBE_API_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$TESTKUBE_ORG" ] || missing="$missing the variable TESTKUBE_ORG,"
+          [ -n "$TESTKUBE_ENV" ] || missing="$missing the variable TESTKUBE_ENV,"
+          [ -n "$DEMO_RUNNER" ] || missing="$missing the variable DEMO_RUNNER,"
+          [ -n "$TESTKUBE_API_TOKEN" ] || missing="$missing the secret TESTKUBE_API_TOKEN,"
+          if [ -n "$missing" ]; then
+            echo "::error::The Testkube gate is not set up yet. This repository is missing:${missing%,}. Add them under Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+
+      - name: Install the Testkube command line
+        uses: kubeshop/setup-testkube@v1
+        with:
+          organization: ${{ vars.TESTKUBE_ORG }}
+          environment: ${{ vars.TESTKUBE_ENV }}
+          token: ${{ secrets.TESTKUBE_API_TOKEN }}
+
+      - name: Test dev in a real browser
+        run: |
+          set -euo pipefail
+
+          # Start the run. Testkube answers with the id of the run.
+          # --target picks the runner, which is the cluster where dev lives.
+          id=$(testkube run testworkflow "$WORKFLOW" \
+            --config "expectedSha=$HEAD_SHA" \
+            --target "name=$DEMO_RUNNER" \
+            --tag "pr=$PR_NUMBER" \
+            --tag "sha=${HEAD_SHA::7}" \
+            --output go --go-template '{{.Id}}' | tr -d '[:space:]') || true
+          if ! [[ "$id" =~ ^[A-Za-z0-9-]+$ ]]; then
+            echo "::error::Testkube did not start the run. Check the workflow name ($WORKFLOW) and the runner name ($DEMO_RUNNER)."
+            exit 1
+          fi
+
+          url="https://app.testkube.io/organization/$TESTKUBE_ORG/environment/$TESTKUBE_ENV/dashboard/test-workflows/$WORKFLOW/execution/$id"
+          echo "::notice title=Testkube run::$url"
+
+          # Ask Testkube for the result every 3 seconds, for up to 8 minutes.
+          status=""
+          last=""
+          for _ in $(seq 1 160); do
+            status=$(testkube get testworkflowexecution "$id" --output go --go-template '{{.Result.Status}}' 2>/dev/null | tr -d '[:space:]' || true)
+            if [ "$status" != "$last" ]; then
+              echo "$(date -u +%H:%M:%S)  Testkube says: ${status:-starting}"
+              last="$status"
+            fi
+            case "$status" in
+              passed|failed|aborted|canceled|cancelled) break ;;
+            esac
+            sleep 3
+          done
+
+          {
+            echo "### Testkube gate: ${status:-no answer}"
+            echo ""
+            echo "- Tested commit: \`${HEAD_SHA::7}\` from pull request #$PR_NUMBER"
+            echo "- Run in Testkube: $url"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$status" = "passed" ]; then
+            echo "The test passed. This pull request can be merged."
+            exit 0
+          fi
+          echo "::error::The test did not pass (${status:-no answer in 8 minutes}). This pull request stays blocked. Open the run in Testkube to see the screenshot: $url"
+          exit 1

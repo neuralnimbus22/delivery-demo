@@ -1,0 +1,60 @@
+# The test gate.
+# Testkube runs this inside the cluster, next to the dev environment.
+# It opens the shop in a real browser and places an order, the way a customer would.
+#
+# Create or update it with:  testkube create testworkflow -f testkube/shop-e2e.yaml --update
+apiVersion: testworkflows.testkube.io/v1
+kind: TestWorkflow
+metadata:
+  name: shop-e2e
+  labels:
+    demo: delivery
+    tool: playwright
+  annotations:
+    description: >-
+      Opens the shop in a browser and places an order. Waits first until dev
+      runs the commit under test. Keeps a screenshot of every test with the run.
+spec:
+  config:
+    expectedSha:
+      type: string
+      default: ""
+      description: The commit that must be live in dev before the test starts. Empty means test whatever is there.
+    baseUrl:
+      type: string
+      default: http://shop.shop-dev.svc.cluster.local
+      description: Where the shop answers inside the cluster.
+
+  # The test lives in the same repository as the app.
+  content:
+    git:
+      uri: https://github.com/neuralnimbus22/delivery-demo
+      revision: main
+      paths:
+        - tests/e2e
+
+  container:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    workingDir: /data/repo/tests/e2e
+    env:
+      - name: BASE_URL
+        value: "{{ config.baseUrl }}"
+      - name: EXPECTED_SHA
+        value: "{{ config.expectedSha }}"
+      - name: CI
+        value: "true"
+
+  steps:
+    - name: Wait for the new build in dev
+      shell: node wait-for-version.mjs
+
+    - name: Install the test tools
+      shell: npm ci --no-audit --no-fund
+
+    - name: Run the browser test
+      shell: npx playwright test
+      artifacts:
+        paths:
+          - test-results/**/*
+          - playwright-report/**/*
+          - results/**/*
