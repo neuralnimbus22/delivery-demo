@@ -127,7 +127,7 @@ In this repository, under Settings, Secrets and variables, Actions:
 | Variable | `TESTKUBE_ORG` | The Testkube organization id |
 | Variable | `TESTKUBE_ENV` | The Testkube environment id |
 | Variable | `DEMO_RUNNER` | The name of the Testkube runner in the cluster where dev lives |
-| Secret | `TESTKUBE_API_TOKEN` | A Testkube API token |
+| Secret | `TESTKUBE_API_TOKEN_GITHUB` | A Testkube API token, for GitHub to use |
 
 Protect the `main` branch and require the status check `testkube-gate`.
 

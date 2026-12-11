@@ -90,7 +90,7 @@ Under Settings, Secrets and variables, Actions:
 | Variable | `TESTKUBE_ORG` | The Testkube dashboard address: the part after `/organization/` |
 | Variable | `TESTKUBE_ENV` | The same address: the part after `/environment/` |
 | Variable | `DEMO_RUNNER` | The runner's name in Testkube. Here it is `testkube-runner` |
-| Secret | `TESTKUBE_API_TOKEN` | A Testkube API token, made in Testkube under Organization Management, API Tokens |
+| Secret | `TESTKUBE_API_TOKEN_GITHUB` | A Testkube API token, made in Testkube under Organization Management, API Tokens. A member token with Run on the environment is enough |
 
 Under Settings, Branches: protect `main` and require the status check `testkube-gate`.
 

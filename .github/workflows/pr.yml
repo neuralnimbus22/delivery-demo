@@ -119,13 +119,13 @@ jobs:
     steps:
       - name: Check the gate is set up
         env:
-          TESTKUBE_API_TOKEN: ${{ secrets.TESTKUBE_API_TOKEN }}
+          TESTKUBE_API_TOKEN: ${{ secrets.TESTKUBE_API_TOKEN_GITHUB }}
         run: |
           missing=""
           [ -n "$TESTKUBE_ORG" ] || missing="$missing the variable TESTKUBE_ORG,"
           [ -n "$TESTKUBE_ENV" ] || missing="$missing the variable TESTKUBE_ENV,"
           [ -n "$DEMO_RUNNER" ] || missing="$missing the variable DEMO_RUNNER,"
-          [ -n "$TESTKUBE_API_TOKEN" ] || missing="$missing the secret TESTKUBE_API_TOKEN,"
+          [ -n "$TESTKUBE_API_TOKEN" ] || missing="$missing the secret TESTKUBE_API_TOKEN_GITHUB,"
           if [ -n "$missing" ]; then
             echo "::error::The Testkube gate is not set up yet. This repository is missing:${missing%,}. Add them under Settings, Secrets and variables, Actions."
             exit 1
@@ -136,7 +136,7 @@ jobs:
         with:
           organization: ${{ vars.TESTKUBE_ORG }}
           environment: ${{ vars.TESTKUBE_ENV }}
-          token: ${{ secrets.TESTKUBE_API_TOKEN }}
+          token: ${{ secrets.TESTKUBE_API_TOKEN_GITHUB }}
 
       - name: Test dev in a real browser
         run: |
