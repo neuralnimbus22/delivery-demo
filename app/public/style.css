@@ -119,6 +119,32 @@ body {
   margin: 0;
 }
 
+/* Today's special: a card above the Order button. */
+.special {
+  background: #fff7e6;
+  border: 2px solid #f0b429;
+  border-radius: 14px;
+  padding: 18px 24px;
+}
+.special-label {
+  color: #8a5a00;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+.special-name {
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 800;
+  margin: 0;
+}
+.special-price {
+  font-size: 26px;
+  margin: 2px 0 0;
+}
+
 footer {
   color: var(--muted);
   font-size: 15px;
