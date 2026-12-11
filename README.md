@@ -26,12 +26,39 @@ flowchart LR
 
 Every page says where it runs and what it runs. A big banner shows PROD or DEV. Under it are the version, the commit, the change and who made it. The change is the last change to the shop itself, so a commit that only touches the docs or the pipeline does not show up there. The page reloads on its own when a new build arrives.
 
+## Demo commands
+
+The demo runs from the terminal with [Just](https://just.systems). Install the tools once with `brew bundle`.
+
+```sh
+just                        # the plan, step by step
+just doctor                 # before the call: checks everything, changes nothing
+just start delivery         # the whole demo, with a pause before each step
+just start delivery auto    # the same, straight through (the end-to-end test)
+just watch                  # the pods of dev, prod and the test runs, live
+just reset                  # after the call: closes the demo pull request, puts dev and prod back
+```
+
+One step at a time (`just menu` picks them from a list):
+
+| Step | Command | What to show |
+|---|---|---|
+| A developer opens the pull request | `just open` | The pull request. The build starts. |
+| GitHub builds it, dev runs it | `just dev` | Dev: the new card, and no Order now button |
+| The gate | `just gate` | The Testkube run, then the red check and the grey Merge button |
+| The fix | `just fix`, then `just dev` and `just gate` | The pipeline runs again. The check turns green. |
+| Merge | `just merge` | You click Merge on GitHub |
+| Release | `just prod` | Prod: the same image that passed the gate |
+
+The values for your own cluster (the kubectl context, the addresses of dev and prod) are at the top of the `justfile`. A full run merges today's special into main. `just reset` takes it out again with a pull request that passes the gate, so the next run starts from the same place.
+
 ## What is in this repository
 
 | Path | What it holds |
 |---|---|
 | `app/` | The shop. One small Node.js server with no dependencies. |
 | `Dockerfile` | How the shop is packaged as a container image. |
+| `justfile`, `scripts/demo-lib.sh`, `Brewfile` | The demo commands (see Demo commands). |
 | `.github/workflows/pr.yml` | Runs on every pull request. Builds the image, sends it to dev, then runs the Testkube gate. |
 | `.github/workflows/promote.yml` | Runs on merge. Releases the tested image to prod. |
 | `.github/workflows/baseline.yml` | Puts dev and prod back to the starting point of the demo. |
