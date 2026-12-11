@@ -135,9 +135,14 @@ jobs:
             exit 1
           fi
 
+      # A fixed version means the action downloads it straight away.
+      # Without one it first asks GitHub which version is the newest,
+      # and GitHub limits those questions, so the gate can fail with
+      # "rate limit exceeded" before any test runs.
       - name: Install the Testkube command line
         uses: kubeshop/setup-testkube@v1
         with:
+          version: 2.16.0
           organization: ${{ vars.TESTKUBE_ORG }}
           environment: ${{ vars.TESTKUBE_ENV }}
           token: ${{ secrets.TESTKUBE_API_TOKEN_GITHUB }}
