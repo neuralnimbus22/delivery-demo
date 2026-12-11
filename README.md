@@ -24,7 +24,7 @@ flowchart LR
 5. If the gate fails, the pull request cannot be merged. If it passes, it can.
 6. On merge, the same image is released to **prod**. Nothing is built again.
 
-Every page says where it runs and what it runs. A big banner shows PROD or DEV. Under it are the version, the commit, the change and who made it. The page reloads on its own when a new build arrives.
+Every page says where it runs and what it runs. A big banner shows PROD or DEV. Under it are the version, the commit, the change and who made it. The change is the last change to the shop itself, so a commit that only touches the docs or the pipeline does not show up there. The page reloads on its own when a new build arrives.
 
 ## What is in this repository
 
