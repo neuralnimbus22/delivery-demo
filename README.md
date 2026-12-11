@@ -24,7 +24,7 @@ flowchart LR
 5. If the gate fails, the pull request cannot be merged. If it passes, it can.
 6. On merge, the same image is released to **prod**. Nothing is built again.
 
-Every page says where it runs and what it runs. A big banner shows PROD or DEV. Under it are the version, the commit, the change and who made it. The page reloads on its own when a new build arrives.
+Every page says where it runs and what it runs. A big banner shows PROD or DEV. Under it are the version, the commit, the change and who made it. The change is the last change to the shop itself, so a commit that only touches the docs or the pipeline does not show up there. The page reloads on its own when a new build arrives.
 
 ## What is in this repository
 
@@ -127,7 +127,7 @@ In this repository, under Settings, Secrets and variables, Actions:
 | Variable | `TESTKUBE_ORG` | The Testkube organization id |
 | Variable | `TESTKUBE_ENV` | The Testkube environment id |
 | Variable | `DEMO_RUNNER` | The name of the Testkube runner in the cluster where dev lives |
-| Secret | `TESTKUBE_API_TOKEN` | A Testkube API token |
+| Secret | `TESTKUBE_API_TOKEN_GITHUB` | A Testkube API token, for GitHub to use |
 
 Protect the `main` branch and require the status check `testkube-gate`.
 
