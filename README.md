@@ -141,3 +141,5 @@ The workflows take the repository name from GitHub. These files name it directly
 - `deploy/argocd/applications.yaml` (the repository Argo CD reads)
 - `deploy/argocd/image-updater/shop.yaml` (the image tags to follow)
 - `testkube/shop-e2e.yaml` (where the test is fetched from)
+
+<!-- test run to register the Testkube check; this branch is never merged -->
